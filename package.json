@@ -7,18 +7,18 @@
     "test": "tests"
   },
   "scripts": {
-  "dev": "tsx watch src/server.ts",
-  "build": "tsc",
-  "start": "node dist/server.js",
-  "typecheck": "tsc --noEmit",
-  "lint": "eslint .",
-  "lint:fix": "eslint . --fix",
-  "format": "prettier --write .",
-  "format:check": "prettier --check ."
-},
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
   "repository": {
-  "type": "git",
-  "url": "git+https://github.com/AbhinavKumar-Jha/Tweetbase.git"
+    "type": "git",
+    "url": "git+https://github.com/AbhinavKumar-Jha/Tweetbase.git"
   },
   "keywords": [],
   "author": "Abhinav Kumar Jha",
@@ -41,6 +41,8 @@
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
     "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "5.9.3",
