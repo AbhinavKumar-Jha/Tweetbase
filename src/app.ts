@@ -3,6 +3,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import healthRouter from './modules/health/health.routes.js';
 import { env } from './config/env.js';
+import { notFound } from './middleware/notFound.middleware.js';
+import { errorHandler } from './middleware/error.middleware.js';
 
 const app = express();
 
@@ -35,5 +37,11 @@ app.get('/', (_req, res) => {
 
 // API Routes
 app.use(`/api/${env.API_VERSION}/health`, healthRouter);
+
+// Handle unmatched routes
+app.use(notFound);
+
+// Global error handling
+app.use(errorHandler);
 
 export default app;
