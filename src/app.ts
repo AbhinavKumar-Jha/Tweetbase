@@ -1,6 +1,8 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import healthRouter from './modules/health/health.routes.js';
+import { env } from './config/env.js';
 
 const app = express();
 
@@ -30,5 +32,8 @@ app.get('/', (_req, res) => {
     message: 'Welcome to Tweetbase API',
   });
 });
+
+// API Routes
+app.use(`/api/${env.API_VERSION}/health`, healthRouter);
 
 export default app;

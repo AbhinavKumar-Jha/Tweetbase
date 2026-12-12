@@ -7,6 +7,7 @@ A scalable, event-driven social media backend built with **TypeScript**, **Node.
 ---
 
 ## Table of Contents
+
 - [System Architecture](#system-architecture)
 - [Tech Stack](#tech-stack)
 - [Database & Storage Strategy](#database--storage-strategy)
@@ -58,10 +59,13 @@ A scalable, event-driven social media backend built with **TypeScript**, **Node.
 ```
 
 ### Layered Code Pattern
+
 Every module enforces a strict unidirectional flow:
+
 ```text
 Routes ──► Controller ──► Service ──► Repository ──► Database / Queue
 ```
+
 - **Routes:** URL mapping, Swagger JSDoc specs, rate limiting, auth, and Zod validation middlewares.
 - **Controller:** Parses HTTP requests (`body`, `params`, `query`), invokes services, and returns standardized JSON responses.
 - **Service:** Core business logic, cross-repository orchestration, and asynchronous job dispatching.
@@ -71,28 +75,28 @@ Routes ──► Controller ──► Service ──► Repository ──► Dat
 
 ## Tech Stack
 
-| Category | Technology |
-| :--- | :--- |
-| **Runtime & Language** | Node.js, TypeScript (`strict: true`), `tsx` |
-| **Framework & Docs** | Express.js, Swagger (`swagger-jsdoc`, `swagger-ui-express`), Zod |
-| **Structured DB** | PostgreSQL (Neon Serverless DB) + Prisma / Drizzle ORM |
-| **Unstructured DB** | MongoDB + Mongoose |
-| **Cache, Queues & Pub/Sub** | Redis (`ioredis`, `bullmq`) |
-| **Search Engine** | Elasticsearch (`@elastic/elasticsearch`) |
-| **Observability** | OpenTelemetry SDK, Jaeger (OTLP), Pino Structured Logger |
-| **Testing & Quality** | Vitest + Supertest (Smoke), k6 (Stress/Load), Prettier, ESLint |
-| **DevOps & CI/CD** | Docker, Docker Compose, GitHub Actions |
+| Category                    | Technology                                                       |
+| :-------------------------- | :--------------------------------------------------------------- |
+| **Runtime & Language**      | Node.js, TypeScript (`strict: true`), `tsx`                      |
+| **Framework & Docs**        | Express.js, Swagger (`swagger-jsdoc`, `swagger-ui-express`), Zod |
+| **Structured DB**           | PostgreSQL (Neon Serverless DB) + Prisma / Drizzle ORM           |
+| **Unstructured DB**         | MongoDB + Mongoose                                               |
+| **Cache, Queues & Pub/Sub** | Redis (`ioredis`, `bullmq`)                                      |
+| **Search Engine**           | Elasticsearch (`@elastic/elasticsearch`)                         |
+| **Observability**           | OpenTelemetry SDK, Jaeger (OTLP), Pino Structured Logger         |
+| **Testing & Quality**       | Vitest + Supertest (Smoke), k6 (Stress/Load), Prettier, ESLint   |
+| **DevOps & CI/CD**          | Docker, Docker Compose, GitHub Actions                           |
 
 ---
 
 ## Database & Storage Strategy
 
-| Data Domain | Store | Rationale |
-| :--- | :--- | :--- |
-| **Users, Auth, Follow Graph, Likes** | **PostgreSQL (Neon DB)** | Relational integrity, foreign keys, and ACID guarantees for social graph edges and unique constraints (`userId + tweetId` likes). |
-| **Tweets, Replies, Media Metadata** | **MongoDB** | High write throughput and flexible schema for polymorphic tweet attachments (images, video processing states, polls). |
-| **Home Timelines, Sessions, Counters** | **Redis** | Sub-millisecond reads using Sorted Sets (`ZADD feed:<userId>`) for pre-computed timelines and TTL-backed refresh tokens. |
-| **Tweet Content & Hashtag Search** | **Elasticsearch** | Inverted index with fuzzy matching, relevance scoring, and fast `#hashtag` aggregations. |
+| Data Domain                            | Store                    | Rationale                                                                                                                         |
+| :------------------------------------- | :----------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| **Users, Auth, Follow Graph, Likes**   | **PostgreSQL (Neon DB)** | Relational integrity, foreign keys, and ACID guarantees for social graph edges and unique constraints (`userId + tweetId` likes). |
+| **Tweets, Replies, Media Metadata**    | **MongoDB**              | High write throughput and flexible schema for polymorphic tweet attachments (images, video processing states, polls).             |
+| **Home Timelines, Sessions, Counters** | **Redis**                | Sub-millisecond reads using Sorted Sets (`ZADD feed:<userId>`) for pre-computed timelines and TTL-backed refresh tokens.          |
+| **Tweet Content & Hashtag Search**     | **Elasticsearch**        | Inverted index with fuzzy matching, relevance scoring, and fast `#hashtag` aggregations.                                          |
 
 ---
 
@@ -169,44 +173,50 @@ twitter-backend/
 Interactive documentation is available at `/api-docs` when the server is running.
 
 ### Authentication & Users
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | Public | Register a new user in Neon DB |
-| `POST` | `/api/v1/auth/login` | Public | Authenticate & issue Access + Refresh JWTs |
-| `POST` | `/api/v1/auth/refresh` | Public | Rotate refresh token stored in Redis |
-| `POST` | `/api/v1/auth/logout` | Bearer | Revoke active refresh token in Redis |
-| `GET` | `/api/v1/users/:username` | Bearer | Get user profile, follower & following counts |
+
+| Method | Endpoint                   | Auth   | Description                                       |
+| :----- | :------------------------- | :----- | :------------------------------------------------ |
+| `POST` | `/api/v1/auth/register`    | Public | Register a new user in Neon DB                    |
+| `POST` | `/api/v1/auth/login`       | Public | Authenticate & issue Access + Refresh JWTs        |
+| `POST` | `/api/v1/auth/refresh`     | Public | Rotate refresh token stored in Redis              |
+| `POST` | `/api/v1/auth/logout`      | Bearer | Revoke active refresh token in Redis              |
+| `GET`  | `/api/v1/users/:username`  | Bearer | Get user profile, follower & following counts     |
 | `POST` | `/api/v1/users/:id/follow` | Bearer | Follow/Unfollow user & publish notification event |
 
 ### Tweets & Timeline
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/tweets` | Bearer | Create tweet (supports `multipart/form-data` media) |
-| `GET` | `/api/v1/tweets/feed` | Bearer | Fetch paginated home timeline from Redis cache |
-| `GET` | `/api/v1/tweets/:id` | Bearer | Get single tweet with reply thread |
-| `DELETE` | `/api/v1/tweets/:id` | Bearer | Delete tweet from MongoDB & Elasticsearch index |
-| `POST` | `/api/v1/tweets/:id/like` | Bearer | Toggle like in Neon DB & update Redis counter |
+
+| Method   | Endpoint                  | Auth   | Description                                         |
+| :------- | :------------------------ | :----- | :-------------------------------------------------- |
+| `POST`   | `/api/v1/tweets`          | Bearer | Create tweet (supports `multipart/form-data` media) |
+| `GET`    | `/api/v1/tweets/feed`     | Bearer | Fetch paginated home timeline from Redis cache      |
+| `GET`    | `/api/v1/tweets/:id`      | Bearer | Get single tweet with reply thread                  |
+| `DELETE` | `/api/v1/tweets/:id`      | Bearer | Delete tweet from MongoDB & Elasticsearch index     |
+| `POST`   | `/api/v1/tweets/:id/like` | Bearer | Toggle like in Neon DB & update Redis counter       |
 
 ### Search & System
-| Method | Endpoint | Auth | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/v1/search` | Bearer | Full-text & `#hashtag` query via Elasticsearch (`?q=keyword&tag=node`) |
-| `GET` | `/api/v1/notifications/stream` | Bearer | Server-Sent Events (SSE) stream backed by Redis Pub/Sub |
-| `GET` | `/api/v1/health` | Public | Deep connectivity check across Postgres, Mongo, Redis & Elastic |
+
+| Method | Endpoint                       | Auth   | Description                                                            |
+| :----- | :----------------------------- | :----- | :--------------------------------------------------------------------- |
+| `GET`  | `/api/v1/search`               | Bearer | Full-text & `#hashtag` query via Elasticsearch (`?q=keyword&tag=node`) |
+| `GET`  | `/api/v1/notifications/stream` | Bearer | Server-Sent Events (SSE) stream backed by Redis Pub/Sub                |
+| `GET`  | `/api/v1/health`               | Public | Deep connectivity check across Postgres, Mongo, Redis & Elastic        |
 
 ---
 
 ## Asynchronous Workflows & Pub/Sub
 
 ### 1. Async Media Upload Pipeline (`mediaQueue`)
+
 - **Request:** `POST /api/v1/tweets` accepts an image upload, stores the raw file temporarily, creates the MongoDB document with `status: "PROCESSING"`, and responds immediately (`201 Created`).
 - **Worker:** `media.worker.ts` consumes the job, compresses/resizes the image (`sharp`), uploads it to object storage, updates MongoDB `mediaUrls`, and sets `status: "PUBLISHED"`.
 
 ### 2. Hybrid Timeline Fan-Out (`fanoutQueue`)
+
 - **Write Fan-Out:** When a tweet is published, `fanout.worker.ts` fetches follower IDs from Neon DB and pushes the `tweetId` into each follower's Redis sorted set (`ZADD feed:<followerId> <timestamp> <tweetId>`).
 - **Read Hydration:** `GET /api/v1/tweets/feed` reads the top `N` IDs from Redis and hydrates full tweet objects from MongoDB in a single `$in` query.
 
 ### 3. Real-Time Notifications (`Redis Pub/Sub`)
+
 - Actions like **Likes**, **Replies**, and **New Follows** publish JSON payloads to `notifications:user:<targetUserId>`.
 - Dedicated Redis subscriber connections forward events in real time to connected clients via Server-Sent Events (SSE) or WebSockets.
 
@@ -225,11 +235,13 @@ Interactive documentation is available at `/api-docs` when the server is running
 ## Local Development Setup
 
 ### Prerequisites
+
 - Node.js `v20+`
 - Docker & Docker Compose
 - A [Neon DB](https://neon.tech) PostgreSQL connection string
 
 ### 1. Clone & Install Dependencies
+
 ```bash
 git clone https://github.com/AbhinavKumar-Jha/Tweetbase.git
 cd Tweetbase
@@ -241,7 +253,9 @@ npx tsc --init
 ```
 
 ### 2. Configure Environment Variables
+
 Copy `.env.example` to `.env` and fill in your credentials:
+
 ```bash
 cp .env.example .env
 ```
@@ -266,14 +280,18 @@ SERVICE_NAME=twitter-backend
 ```
 
 ### 3. Start Infrastructure Services
+
 Spin up MongoDB, Redis, Elasticsearch, and Jaeger locally:
+
 ```bash
 docker compose up -d
 ```
+
 - **Jaeger UI:** `http://localhost:16686`
 - **Elasticsearch:** `http://localhost:9200`
 
 ### 4. Run Database Migrations & Start Server
+
 ```bash
 # Run Prisma/Drizzle migrations on Neon DB
 npm run db:migrate
@@ -284,6 +302,7 @@ npm run dev
 # Start background workers (in a separate terminal)
 npm run worker:dev
 ```
+
 Open **`http://localhost:5000/api-docs`** to explore the Swagger API documentation.
 
 ---
@@ -291,13 +310,17 @@ Open **`http://localhost:5000/api-docs`** to explore the Swagger API documentati
 ## Testing (Smoke & Stress)
 
 ### Smoke Tests (Vitest + Supertest)
+
 Verifies database connectivity, authentication flow, tweet creation, and search indexing against live/containerized dependencies:
+
 ```bash
 npm run test:smoke
 ```
 
 ### Stress & Load Tests (k6)
+
 Simulates concurrent virtual users reading cached timelines and querying Elasticsearch:
+
 ```bash
 k6 run tests/stress/load-test.js
 ```
@@ -307,6 +330,7 @@ k6 run tests/stress/load-test.js
 ## CI/CD Pipeline
 
 Every push and pull request triggers `.github/workflows/ci-cd.yml`:
+
 1. **Code Quality:** Runs `npm run format:check` (Prettier) and `npm run typecheck` (`tsc --noEmit`).
 2. **Integration & Smoke Suite:** Spins up ephemeral Redis, MongoDB, and Elasticsearch service containers in GitHub Actions and runs `npm run test:smoke`.
 3. **Container Build & Push:** On merge to `main`, builds the multi-stage production Docker image and pushes it to GitHub Container Registry (GHCR).
