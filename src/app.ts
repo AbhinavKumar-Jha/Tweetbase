@@ -5,17 +5,25 @@ import healthRouter from './modules/health/health.routes.js';
 import { env } from './config/env.js';
 import { notFound } from './middleware/notFound.middleware.js';
 import { errorHandler } from './middleware/error.middleware.js';
+import { requestLogger } from './middleware/requestLogger.middleware.js';
 
 const app = express();
 
 // Disable framework identification
 app.disable('x-powered-by');
 
+// HTTP Request Logging (attaches req.id & X-Request-ID header)
+app.use(requestLogger);
+
 // Security middleware
 app.use(helmet());
 
 // Cross-origin resource sharing
-app.use(cors());
+app.use(
+  cors({
+    exposedHeaders: ['X-Request-ID'],
+  }),
+);
 
 // Request body parsing
 app.use(express.json({ limit: '1mb' }));
