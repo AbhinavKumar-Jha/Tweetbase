@@ -4,18 +4,19 @@ import { env } from '../config/env.js';
 
 export const errorHandler = (
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   next: NextFunction,
 ): void => {
-  // Implementing global error handling
   if (res.headersSent) {
     next(err);
     return;
   }
+
   let statusCode = 500;
   let message = 'Internal Server Error';
 
+  // Classify the error
   if (
     err instanceof AppError &&
     err.isOperational &&
@@ -26,10 +27,24 @@ export const errorHandler = (
     statusCode = err.statusCode;
     message = err.message;
   }
+
+  // Log server-side application errors
+  if (statusCode >= 500) {
+    req.log.error(
+      {
+        statusCode,
+        isOperational: err instanceof AppError && err.isOperational,
+      },
+      'Application error',
+    );
+  }
+
+  // Send the error response
   res.status(statusCode).json({
     success: false,
     message,
     statusCode,
+    requestId: req.id,
     ...(env.NODE_ENV === 'development' &&
       err instanceof Error && {
         stack: err.stack,
