@@ -6,6 +6,21 @@ import { logger } from './observability/logger.js';
 // Creating HTTP server
 const server = createServer(app);
 
+// Handle HTTP server errors
+server.on('error', (error: NodeJS.ErrnoException) => {
+  logger.fatal(
+    {
+      code: error.code,
+      host: env.HOST,
+      port: env.PORT,
+    },
+    'HTTP server encountered a fatal error',
+  );
+
+  process.exitCode = 1;
+});
+
+// Start HTTP server
 server.listen(env.PORT, env.HOST, () => {
   logger.info(
     {
