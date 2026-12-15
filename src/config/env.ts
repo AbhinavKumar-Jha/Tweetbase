@@ -8,6 +8,7 @@ const envSchema = z.object({
   APP_NAME: z.string().min(1).default('Tweetbase'),
   API_VERSION: z.string().min(1).default('v1'),
   LOG_LEVEL: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'silent']).default('info'),
+  SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(100000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
