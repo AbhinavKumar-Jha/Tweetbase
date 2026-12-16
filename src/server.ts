@@ -20,6 +20,24 @@ server.on('error', (error: NodeJS.ErrnoException) => {
   process.exitCode = 1;
 });
 
+// Graceful shutdown
+const shutdown = (signal: NodeJS.Signals): void => {
+  logger.info({ signal }, 'Graceful shutdown initiated');
+
+  server.close((error) => {
+    if (error) {
+      logger.error({ code: (error as NodeJS.ErrnoException).code }, 'Failed to close HTTP server');
+
+      process.exitCode = 1;
+      return;
+    }
+
+    logger.info('HTTP server closed successfully');
+
+    process.exitCode = 0;
+  });
+};
+
 // Start HTTP server
 server.listen(env.PORT, env.HOST, () => {
   logger.info(
@@ -31,4 +49,13 @@ server.listen(env.PORT, env.HOST, () => {
     },
     'HTTP server started successfully',
   );
+});
+
+// Handle process signals
+process.on('SIGINT', () => {
+  shutdown('SIGINT');
+});
+
+process.on('SIGTERM', () => {
+  shutdown('SIGTERM');
 });
