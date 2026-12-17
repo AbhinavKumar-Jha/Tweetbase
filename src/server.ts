@@ -6,6 +6,9 @@ import { logger } from './observability/logger.js';
 // Creating HTTP server
 const server = createServer(app);
 
+// Track shutdown state
+let isShuttingDown = false;
+
 // Handle HTTP server errors
 server.on('error', (error: NodeJS.ErrnoException) => {
   logger.fatal(
@@ -22,6 +25,14 @@ server.on('error', (error: NodeJS.ErrnoException) => {
 
 // Graceful shutdown
 const shutdown = (signal: NodeJS.Signals): void => {
+  // Prevent duplicate shutdown executions
+  if (isShuttingDown) {
+    logger.warn({ signal }, 'Shutdown already in progress');
+    return;
+  }
+
+  isShuttingDown = true;
+
   logger.info({ signal }, 'Graceful shutdown initiated');
 
   server.close((error) => {
@@ -34,7 +45,7 @@ const shutdown = (signal: NodeJS.Signals): void => {
 
     logger.info('HTTP server closed successfully');
 
-    process.exitCode = 0;
+    process.exitCode ??= 0;
   });
 };
 
