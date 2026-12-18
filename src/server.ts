@@ -35,6 +35,37 @@ const shutdown = (signal: NodeJS.Signals): void => {
 
   logger.info({ signal }, 'Graceful shutdown initiated');
 
+  // Enforce maximum shutdown duration
+  const shutdownTimer = setTimeout(() => {
+    logger.fatal(
+      {
+        signal,
+        timeoutMs: env.SHUTDOWN_TIMEOUT_MS,
+      },
+      'Graceful shutdown timeout exceeded',
+    );
+
+    server.closeAllConnections();
+
+    process.exit(1);
+  }, env.SHUTDOWN_TIMEOUT_MS);
+
+  // Gracefully close HTTP server
+  server.close((error) => {
+    clearTimeout(shutdownTimer);
+
+    if (error) {
+      logger.error({ code: (error as NodeJS.ErrnoException).code }, 'Failed to close HTTP server');
+
+      process.exitCode = 1;
+      return;
+    }
+
+    logger.info('HTTP server closed successfully');
+
+    process.exitCode ??= 0;
+  });
+
   server.close((error) => {
     if (error) {
       logger.error({ code: (error as NodeJS.ErrnoException).code }, 'Failed to close HTTP server');
