@@ -65,19 +65,6 @@ const shutdown = (signal: NodeJS.Signals): void => {
 
     process.exitCode ??= 0;
   });
-
-  server.close((error) => {
-    if (error) {
-      logger.error({ code: (error as NodeJS.ErrnoException).code }, 'Failed to close HTTP server');
-
-      process.exitCode = 1;
-      return;
-    }
-
-    logger.info('HTTP server closed successfully');
-
-    process.exitCode ??= 0;
-  });
 };
 
 // Start HTTP server
