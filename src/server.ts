@@ -3,6 +3,18 @@ import app from './app.js';
 import { env } from './config/env.js';
 import { logger } from './observability/logger.js';
 
+// Handle uncaught exceptios
+process.on('uncaughtException', (error: Error, origin) => {
+  logger.fatal(
+    {
+      errorName: error.name,
+      origin,
+    },
+    'Uncaught exception detected',
+  );
+  process.exit(1);
+});
+
 // Creating HTTP server
 const server = createServer(app);
 
@@ -88,3 +100,4 @@ process.on('SIGINT', () => {
 process.on('SIGTERM', () => {
   shutdown('SIGTERM');
 });
+
