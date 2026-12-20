@@ -2,8 +2,9 @@ import { createServer } from 'node:http';
 import app from './app.js';
 import { env } from './config/env.js';
 import { logger } from './observability/logger.js';
+import { error } from 'node:console';
 
-// Handle uncaught exceptios
+// Handle uncaught exceptions
 process.on('uncaughtException', (error: Error, origin) => {
   logger.fatal(
     {
@@ -11,6 +12,18 @@ process.on('uncaughtException', (error: Error, origin) => {
       origin,
     },
     'Uncaught exception detected',
+  );
+  process.exit(1);
+});
+
+// Handle unhandled promise rejections
+process.on('uncaughtException', (reason: unknown) => {
+  logger.fatal(
+    {
+      errorName: reason instanceof Error ? reason.name : 'UnknownError',
+      reasonType: typeof reason,
+    },
+    'Unhandled promise rejection detected',
   );
   process.exit(1);
 });
