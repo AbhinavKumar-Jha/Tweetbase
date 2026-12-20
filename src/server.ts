@@ -2,7 +2,6 @@ import { createServer } from 'node:http';
 import app from './app.js';
 import { env } from './config/env.js';
 import { logger } from './observability/logger.js';
-import { error } from 'node:console';
 
 // Handle uncaught exceptions
 process.on('uncaughtException', (error: Error, origin) => {
@@ -113,4 +112,3 @@ process.on('SIGINT', () => {
 process.on('SIGTERM', () => {
   shutdown('SIGTERM');
 });
-
