@@ -3,6 +3,8 @@ import app from './app.js';
 import { env } from './config/env.js';
 import { logger } from './observability/logger.js';
 
+type ShutdownReason = NodeJS.Signals | 'unhandledRejection';
+
 // Handle uncaught exceptions
 process.on('uncaughtException', (error: Error, origin) => {
   logger.fatal(
@@ -16,7 +18,7 @@ process.on('uncaughtException', (error: Error, origin) => {
 });
 
 // Handle unhandled promise rejections
-process.on('uncaughtException', (reason: unknown) => {
+process.on('unhandledRejection', (reason: unknown) => {
   logger.fatal(
     {
       errorName: reason instanceof Error ? reason.name : 'UnknownError',
@@ -48,22 +50,26 @@ server.on('error', (error: NodeJS.ErrnoException) => {
 });
 
 // Graceful shutdown
-const shutdown = (signal: NodeJS.Signals): void => {
+const shutdown = (reason: ShutdownReason, exitCode: 0 | 1 = 0): void => {
+  // Preserve fatal exit status, even during an existing shutdown
+  if (exitCode === 1) {
+    process.exitCode = 1;
+  }
   // Prevent duplicate shutdown executions
   if (isShuttingDown) {
-    logger.warn({ signal }, 'Shutdown already in progress');
+    logger.warn({ reason }, 'Shutdown already in progress');
     return;
   }
 
   isShuttingDown = true;
 
-  logger.info({ signal }, 'Graceful shutdown initiated');
+  logger.info({ reason, exitCode }, 'Graceful shutdown initiated');
 
   // Enforce maximum shutdown duration
   const shutdownTimer = setTimeout(() => {
     logger.fatal(
       {
-        signal,
+        reason,
         timeoutMs: env.SHUTDOWN_TIMEOUT_MS,
       },
       'Graceful shutdown timeout exceeded',
@@ -87,7 +93,7 @@ const shutdown = (signal: NodeJS.Signals): void => {
 
     logger.info('HTTP server closed successfully');
 
-    process.exitCode ??= 0;
+    process.exitCode ??= exitCode;
   });
 };
 
