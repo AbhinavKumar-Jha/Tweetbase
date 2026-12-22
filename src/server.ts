@@ -17,18 +17,6 @@ process.on('uncaughtException', (error: Error, origin) => {
   process.exit(1);
 });
 
-// Handle unhandled promise rejections
-process.on('unhandledRejection', (reason: unknown) => {
-  logger.fatal(
-    {
-      errorName: reason instanceof Error ? reason.name : 'UnknownError',
-      reasonType: typeof reason,
-    },
-    'Unhandled promise rejection detected',
-  );
-  process.exit(1);
-});
-
 // Creating HTTP server
 const server = createServer(app);
 
@@ -96,6 +84,18 @@ const shutdown = (reason: ShutdownReason, exitCode: 0 | 1 = 0): void => {
     process.exitCode ??= exitCode;
   });
 };
+
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason: unknown) => {
+  logger.fatal(
+    {
+      errorName: reason instanceof Error ? reason.name : 'UnknownError',
+      reasonType: typeof reason,
+    },
+    'Unhandled promise rejection detected',
+  );
+  shutdown('unhandledRejection', 1);
+});
 
 // Start HTTP server
 server.listen(env.PORT, env.HOST, () => {
