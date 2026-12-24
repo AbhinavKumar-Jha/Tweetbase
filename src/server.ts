@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import app from './app.js';
 import { env } from './config/env.js';
 import { logger } from './observability/logger.js';
+import { fatalExit } from './observability/fatalExit.js';
 
 type ShutdownReason = NodeJS.Signals | 'unhandledRejection';
 
@@ -14,7 +15,7 @@ process.on('uncaughtException', (error: Error, origin) => {
     },
     'Uncaught exception detected',
   );
-  process.exit(1);
+  fatalExit('Process terminated due to an uncaught exception');
 });
 
 // Creating HTTP server
@@ -65,7 +66,7 @@ const shutdown = (reason: ShutdownReason, exitCode: 0 | 1 = 0): void => {
 
     server.closeAllConnections();
 
-    process.exit(1);
+    fatalExit('Process terminated because graceful shutdown timed out');
   }, env.SHUTDOWN_TIMEOUT_MS);
 
   // Gracefully close HTTP server
