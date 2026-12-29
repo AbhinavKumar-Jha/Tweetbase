@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { env } from './env.js';
+import { logger } from '../observability/logger.js';
 
 const { Pool } = pg;
 
@@ -10,4 +11,16 @@ export const pool = new Pool({
   connectionTimeoutMillis: env.DB_CONNECTION_TIMEOUT_MS,
   idleTimeoutMillis: env.DB_IDLE_TIMEOUT_MS,
   application_name: env.APP_NAME,
+});
+
+pool.on('error', (error) => {
+  logger.error(
+    {
+      errorName: error.name,
+      totalCount: pool.totalCount,
+      idleCount: pool.idleCount,
+      waitingCount: pool.waitingCount,
+    },
+    'Unexpected PostgreSQL idle client error',
+  );
 });
