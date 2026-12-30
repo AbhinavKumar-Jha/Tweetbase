@@ -13,13 +13,20 @@ export const pool = new Pool({
   application_name: env.APP_NAME,
 });
 
+export const getPoolStats = () => {
+  return {
+    totalCount: pool.totalCount,
+    idleCount: pool.idleCount,
+    waitingCount: pool.waitingCount,
+    maxConnections: env.DB_POOL_MAX,
+  };
+};
+
 pool.on('error', (error) => {
   logger.error(
     {
       errorName: error.name,
-      totalCount: pool.totalCount,
-      idleCount: pool.idleCount,
-      waitingCount: pool.waitingCount,
+      ...getPoolStats(),
     },
     'Unexpected PostgreSQL idle client error',
   );
