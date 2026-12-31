@@ -13,6 +13,7 @@ export const pool = new Pool({
   application_name: env.APP_NAME,
 });
 
+// Reusable pool statistics
 export const getPoolStats = () => {
   return {
     totalCount: pool.totalCount,
@@ -22,6 +23,7 @@ export const getPoolStats = () => {
   };
 };
 
+// Handle new database connections
 pool.on('error', (error) => {
   logger.error(
     {
@@ -30,4 +32,24 @@ pool.on('error', (error) => {
     },
     'Unexpected PostgreSQL idle client error',
   );
+});
+
+// Monitor new database connections
+pool.on('connect', () => {
+  logger.debug(getPoolStats(), 'New PostgreSQL connection established');
+});
+
+// Monitor client acquisition
+pool.on('acquire', () => {
+  logger.debug(getPoolStats(), 'PostgreSQL client acquired from pool');
+});
+
+// Monitor client release
+pool.on('release', () => {
+  logger.debug(getPoolStats(), 'PostgreSQL client released to pool');
+});
+
+// Monitor client removal
+pool.on('remove', () => {
+  logger.debug(getPoolStats(), 'PostgreSQL client removed from pool');
 });
