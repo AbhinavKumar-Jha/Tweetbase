@@ -23,7 +23,20 @@ export const getPoolStats = () => {
   };
 };
 
-// Handle new database connections
+export const connectDatabase = async (): Promise<void> => {
+  const startTime = performance.now();
+  await pool.query('SELECT 1');
+  const duration = Math.round(performance.now() - startTime);
+  logger.info(
+    {
+      durationMs: duration,
+      ...getPoolStats(),
+    },
+    'PostgreSQL connectivity check successful',
+  );
+};
+
+// Handle unexpected idle client errors
 pool.on('error', (error) => {
   logger.error(
     {
